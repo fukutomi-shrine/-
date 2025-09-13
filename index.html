@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>福富神社 - おみくじ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Noto Serif JP', serif;
+            background: #F5F5DC;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .shrine-title {
+            color: #DC143C;
+            font-size: 1.25em;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+            letter-spacing: 3px;
+        }
+        
+        .subtitle {
+            color: #8B4513;
+            font-size: 1.2em;
+            margin-bottom: 40px;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: inline-block;
+        }
+        
+        .omikuji-box {
+            width: 250px;
+            height: 200px;
+            margin: 0 auto 30px;
+            background: linear-gradient(145deg, #8B4513, #A0522D);
+            border-radius: 15px;
+            box-shadow: 
+                inset -5px -5px 10px rgba(0,0,0,0.3),
+                inset 5px 5px 10px rgba(139,69,19,0.1),
+                0 10px 20px rgba(0,0,0,0.3);
+            position: relative;
+            border: 3px solid #654321;
+        }
+        
+        .omikuji-box::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 8px;
+            background: #654321;
+            border-radius: 5px;
+        }
+        
+        .omikuji-box::after {
+            content: 'おみくじ';
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #FFD700;
+            font-size: 1.1em;
+            font-weight: 700;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        
+        .draw-button {
+            background: linear-gradient(145deg, #DC143C, #B91C3C);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: 700;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(220,20,60,0.4);
+            transition: all 0.3s ease;
+            font-family: 'Noto Serif JP', serif;
+        }
+        
+        .draw-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(220,20,60,0.6);
+        }
+        
+        .draw-button:active {
+            transform: translateY(0);
+        }
+        
+        /* 結果画面のスタイル */
+        .result-container {
+            display: none;
+            background: rgba(255,248,220,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            border: 3px solid #DC143C;
+        }
+        
+        .fortune-level {
+            font-size: 3em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .fortune-categories {
+            text-align: left;
+            margin-top: 20px;
+        }
+        
+        .category {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 10px;
+            border-left: 5px solid #DC143C;
+        }
+        
+        .category-title {
+            font-weight: 700;
+            color: #8B4513;
+            margin-bottom: 5px;
+            font-size: 1.1em;
+        }
+        
+        .category-text {
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        /* 巻物アニメーション */
+        .scroll-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .scroll {
+            width: 300px;
+            height: 400px;
+            background: #F5DEB3;
+            border-radius: 10px;
+            position: relative;
+            transform: scale(0);
+            animation: scrollAppear 1s ease forwards;
+            box-shadow: 0 0 30px rgba(245,222,179,0.8);
+            border: 2px solid #8B4513;
+        }
+        
+        @keyframes scrollAppear {
+            0% { transform: scale(0) rotate(180deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        
+        /* 花吹雪エフェクト */
+        .sakura {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+        }
+        
+        .petal {
+            position: absolute;
+            background: #FFB6C1;
+            border-radius: 50% 0 50% 0;
+            animation: fall linear infinite;
+        }
+        
+        @keyframes fall {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        /* 暗くなる演出 */
+        .dark-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            z-index: 998;
+            animation: darken 1s ease forwards;
+        }
+        
+        @keyframes darken {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .reset-button {
+            background: #8B4513;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            font-size: 1em;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-family: 'Noto Serif JP', serif;
+        }
+        
+        .reset-button:hover {
+            background: #A0522D;
+        }
+        
+        /* レスポンシブ対応 */
+        @media (max-width: 480px) {
+            .shrine-title {
+                font-size: 1em;
+            }
+            
+            .omikuji-box {
+                width: 200px;
+                height: 160px;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-screen">
+            <h1 class="shrine-title">福富神社</h1>
+            <p class="subtitle">今日の運勢は？</p>
+            
+            <div class="omikuji-box"></div>
+            
+            <button class="draw-button" onclick="handleDrawOmikuji()">おみくじを引く</button>
+        </div>
+        
+        <div class="result-container" id="result">
+            <div class="fortune-level" id="fortuneLevel"></div>
+            
+            <div class="fortune-categories">
+                <div class="category">
+                    <div class="category-title">💕 恋愛運</div>
+                    <div class="category-text" id="love"></div>
+                </div>
+                
+                <div class="category">
+                    <div class="category-title">💼 仕事運</div>
+                    <div class="category-text" id="work"></div>
+                </div>
+                
+                <div class="category">
+                    <div class="category-title">💰 金運</div>
+                    <div class="category-text" id="money"></div>
+                </div>
+                
+                <div class="category">
+                    <div class="category-title">🌟 出逢い運</div>
+                    <div class="category-text" id="encounter"></div>
+                </div>
+                
+                <div class="category">
+                    <div class="category-title">📚 学問運</div>
+                    <div class="category-text" id="study"></div>
+                </div>
+                
+                <div class="category">
+                    <div class="category-title">🙏 心願成就</div>
+                    <div class="category-text" id="wish"></div>
+                </div>
+            </div>
+            
+            <button class="reset-button" onclick="handleResetOmikuji()">もう一度引く</button>
+        </div>
+    </div>
+    
+    <!-- 巻物演出用 -->
+    <div class="scroll-container" id="scrollContainer">
+        <div class="scroll"></div>
+    </div>
+    
+    <!-- 暗くなる演出用 -->
+    <div class="dark-overlay" id="darkOverlay"></div>
+    
+    <!-- 花吹雪コンテナ -->
+    <div class="sakura" id="sakura"></div>
+
+    <script>
+        // おみくじのデータ
+        var omikujiData = {
+            levels: ['大吉', '中吉', '小吉', '吉', '凶'],
+            colors: {
+                '大吉': '#FF6B6B',
+                '中吉': '#4ECDC4',
+                '小吉': '#45B7D1',
+                '吉': '#96CEB4',
+                '凶': '#6C5CE7'
+            },
+            messages: {
+                love: {
+                    '大吉': [
+                        '運命の人との出会いが待っています。心を開いて新しい出会いを大切にしましょう。',
+                        '今のお相手との関係が深まり、素晴らしい未来が開けるでしょう。',
+                        '愛情に恵まれ、温かな気持ちに包まれる日々が続きます。',
+                        '長年の想いが実を結ぶ時が来ました。勇気を持って行動しましょう。',
+                        '新しい恋の始まりの予感。直感を信じて進んでください。'
+                    ],
+                    '中吉': [
+                        '穏やかな恋愛運です。焦らずゆっくりと関係を築いていきましょう。',
+                        '友達から恋人へと発展する可能性があります。',
+                        '過去の経験が今の恋愛に活かされるでしょう。',
+                        '相手の気持ちを理解することで、より深い絆が生まれます。',
+                        '小さな優しさが大きな愛に育つでしょう。'
+                    ],
+                    '小吉': [
+                        '恋愛面では少し慎重になる時期です。自分磨きに時間をかけましょう。',
+                        '今は友情を大切にすることで、後に素敵な恋が芽生えるかもしれません。',
+                        '恋愛よりも自分自身の成長に集中する時期です。',
+                        'コミュニケーションを大切にすることで関係が改善されます。',
+                        '時間をかけてゆっくりと愛を育んでいきましょう。'
+                    ],
+                    '吉': [
+                        '恋愛運は安定しています。現状を大切に維持していきましょう。',
+                        '相手への感謝の気持ちを忘れずに接することが大切です。',
+                        '新しい出会いよりも、今ある関係を深めることに注力しましょう。',
+                        '恋愛において誠実さが一番の武器になります。',
+                        '心の準備が整えば、素敵な出会いが訪れるでしょう。'
+                    ],
+                    '凶': [
+                        '恋愛面では少し試練の時期です。忍耐強く乗り越えましょう。',
+                        '誤解や行き違いに注意。相手との対話を大切にしてください。',
+                        '今は恋愛よりも自分自身を見つめ直す時期です。',
+                        '急がず焦らず、時が解決してくれることを信じましょう。',
+                        '困難な時期こそ、真の愛が試されます。諦めないでください。'
+                    ]
+                },
+                work: {
+                    '大吉': [
+                        '仕事運絶好調！新しいプロジェクトや昇進のチャンスが巡ってきます。',
+                        '努力が実を結び、周囲からの評価が高まるでしょう。',
+                        '新しいアイデアが成功につながります。積極的に提案してみましょう。',
+                        'チームワークが良好で、大きな成果を上げることができます。',
+                        '転職や独立を考えている方には絶好の機会です。'
+                    ],
+                    '中吉': [
+                        '仕事は順調に進展します。コツコツと努力を続けてください。',
+                        '上司や同僚との関係が良好になり、働きやすい環境になります。',
+                        '新しいスキルを身につけるのに良い時期です。',
+                        '責任ある仕事を任されることで成長できるでしょう。',
+                        '副業や新しい分野への挑戦が吉と出ます。'
+                    ],
+                    '小吉': [
+                        '仕事では基本に忠実に取り組むことが成功の鍵です。',
+                        '小さなミスに注意深く取り組みましょう。',
+                        '周囲への気配りが評価されるでしょう。',
+                        '新しいことより、今の仕事を完璧にこなすことに集中を。',
+                        '同僚との協力が良い結果を生み出します。'
+                    ],
+                    '吉': [
+                        '仕事運は安定しています。現在の取り組みを継続しましょう。',
+                        '経験を活かして後輩の指導に力を入れると良いでしょう。',
+                        '計画性を持って仕事に取り組むことで成果が上がります。',
+                        '職場での人間関係を大切にすることが重要です。',
+                        '資格取得や勉強に時間を投資すると将来に活かされます。'
+                    ],
+                    '凶': [
+                        '仕事では慎重な判断が必要な時期です。急がず確実に進めましょう。',
+                        'コミュニケーション不足によるトラブルに注意してください。',
+                        '今は新しい挑戦よりも現状維持に努めましょう。',
+                        '困難な状況も学びの機会と捉え、前向きに取り組みましょう。',
+                        '同僚や上司との関係に気を配り、協調性を大切にしてください。'
+                    ]
+                },
+                money: {
+                    '大吉': [
+                        '金運上昇中！思わぬ収入や投資の成功が期待できます。',
+                        '節約の努力が実を結び、貯蓄が順調に増えるでしょう。',
+                        'お金の使い方が上手になり、有意義な投資ができます。',
+                        '副収入やボーナスなど、臨時収入の可能性があります。',
+                        '長期的な資産形成に良い時期です。計画的に進めましょう。'
+                    ],
+                    '中吉': [
+                        '金運は安定しています。計画的な支出を心がけましょう。',
+                        '小さな節約の積み重ねが大きな成果になります。',
+                        '投資や貯蓄について学ぶのに良い時期です。',
+                        '家計の見直しをすることで無駄遣いが減るでしょう。',
+                        'お金の管理能力が向上し、安定した生活が送れます。'
+                    ],
+                    '小吉': [
+                        '金運は穏やかです。無理な投資は避け、着実に貯蓄しましょう。',
+                        '固定費の見直しをすることで支出が削減できます。',
+                        'お金の勉強をすることで将来の安定につながります。',
+                        '衝動買いを控え、本当に必要なものだけを購入しましょう。',
+                        '家計簿をつけることで金銭感覚が身につきます。'
+                    ],
+                    '吉': [
+                        '金運は安定。現在の家計管理を継続していきましょう。',
+                        '堅実な貯蓄が将来の安心につながります。',
+                        'お金を使う時は価値のあるものに投資しましょう。',
+                        '保険や老後資金について考える良い機会です。',
+                        '金銭的な計画性が身につき、安定した生活が送れます。'
+                    ],
+                    '凶': [
+                        '金運が低下気味。無駄遣いを控え、慎重な支出を心がけましょう。',
+                        '大きな買い物や投資は時期を見送った方が賢明です。',
+                        '家計の見直しをして、支出を抑える工夫をしましょう。',
+                        '金銭トラブルに巻き込まれないよう注意してください。',
+                        '今は貯蓄よりも支出を見直すことに集中しましょう。'
+                    ]
+                },
+                encounter: {
+                    '大吉': [
+                        '素晴らしい出会いが待っています。新しい環境に積極的に足を運びましょう。',
+                        '運命的な出会いの予感。直感を信じて行動してください。',
+                        '多くの人との出会いがあり、人脈が大きく広がるでしょう。',
+                        '友人の紹介で素敵な人との出会いがあるかもしれません。',
+                        '新しい趣味やサークル活動で意外な出会いが生まれます。'
+                    ],
+                    '中吉': [
+                        '出会い運は良好です。自然体でいることで良い出会いがあります。',
+                        '既存の人間関係の中から新しい発展があるでしょう。',
+                        '共通の趣味を通じて気の合う仲間に出会えます。',
+                        '職場や学校で新しい友人ができる可能性があります。',
+                        '旅行先やイベントで印象的な出会いがあるかもしれません。'
+                    ],
+                    '小吉': [
+                        '出会いは穏やか。焦らず自然な流れに身を任せましょう。',
+                        '今の人間関係を大切にすることで新しい出会いにつながります。',
+                        'オンラインでの出会いにも良い可能性があります。',
+                        '習い事や勉強会で同じ目標を持つ仲間に出会えるでしょう。',
+                        '近所や日常生活の中での何気ない出会いを大切に。'
+                    ],
+                    '吉': [
+                        '出会い運は安定。今ある人間関係を深めることに力を入れましょう。',
+                        '信頼できる友人が新しい人を紹介してくれるかもしれません。',
+                        'ボランティア活動や地域活動で心の通う仲間に出会えます。',
+                        '読書会やセミナーで知的な刺激を与えてくれる人と出会います。',
+                        '時間をかけてゆっくりと関係を築いていくことが大切です。'
+                    ],
+                    '凶': [
+                        '出会いには慎重になる時期。相手をよく見極めてください。',
+                        '表面的な出会いよりも、深いつながりを求めましょう。',
+                        '今は新しい出会いより、既存の関係を見つめ直す時です。',
+                        '人との出会いでトラブルに巻き込まれないよう注意しましょう。',
+                        '一人の時間を大切にして、自分磨きに集中することが大切です。'
+                    ]
+                },
+                study: {
+                    '大吉': [
+                        '学問運絶好調！新しい知識がスムーズに身につきます。',
+                        '資格試験や受験に向けて最高のコンディションです。',
+                        '集中力が高まり、効率的な学習ができるでしょう。',
+                        '新しい分野の学習を始めるのに最適な時期です。',
+                        '学んだことが実生活や仕事に大いに活かされます。'
+                    ],
+                    '中吉': [
+                        '学習意欲が高まり、着実に知識が身につくでしょう。',
+                        '継続的な学習が良い結果をもたらします。',
+                        '同じ目標を持つ仲間との勉強会が効果的です。',
+                        '基礎をしっかり固めることで応用力がつきます。',
+                        'オンライン学習や通信教育が順調に進みます。'
+                    ],
+                    '小吉': [
+                        '学問運は穏やか。コツコツと継続することが重要です。',
+                        '分からないことは素直に人に聞くことで理解が深まります。',
+                        '復習に重点を置くことで知識が定着します。',
+                        '図書館や静かな環境での学習が効果的です。',
+                        '小さな目標を設定して一つずつクリアしていきましょう。'
+                    ],
+                    '吉': [
+                        '学習運は安定。今の学習方法を継続していきましょう。',
+                        '教える立場になることで自分の理解も深まります。',
+                        '実践的な知識を身につけることに重点を置きましょう。',
+                        '学習計画を立てて規則正しく勉強することが大切です。',
+                        '興味のある分野から始めることで学習意欲が湧きます。'
+                    ],
+                    '凶': [
+                        '学習面では少し停滞気味。基礎に戻って見直しましょう。',
+                        '集中力が散漫になりがち。環境を整えることが大切です。',
+                        '無理をせず、体調管理をしながら学習を進めましょう。',
+                        '一人で悩まず、指導者や仲間に相談することが重要です。',
+                        '今は新しいことより、今まで学んだことの復習に時間を使いましょう。'
+                    ]
+                },
+                wish: {
+                    '大吉': [
+                        '願いが叶う絶好の機会です。強い意志を持って行動しましょう。',
+                        '長年の夢や目標が現実になる時が近づいています。',
+                        '諦めかけていた願いにも希望の光が差し込みます。',
+                        '心からの願いは必ず叶います。信じる気持ちを大切に。',
+                        '思わぬ形で願いが実現するかもしれません。心を開いて待ちましょう。'
+                    ],
+                    '中吉': [
+                        '願いが叶う可能性が高まっています。努力を続けましょう。',
+                        '小さな願いから順番に叶っていくでしょう。',
+                        '周囲の協力を得ることで願いの実現が近づきます。',
+                        '時間はかかりますが、着実に目標に向かって進んでいます。',
+                        '願いを叶えるためのヒントが身近なところにあります。'
+                    ],
+                    '小吉': [
+                        '心願成就には時間がかかりますが、希望を持ち続けましょう。',
+                        '願いを叶えるための準備を整える時期です。',
+                        '小さな行動の積み重ねが大きな結果につながります。',
+                        '願いの内容を具体的にすることで実現しやすくなります。',
+                        '他人の成功例を参考にすることで道筋が見えてきます。'
+                    ],
+                    '吉': [
+                        '願いは着実に実現に向かっています。忍耐強く続けましょう。',
+                        '現実的な目標設定をすることで願いが叶いやすくなります。',
+                        '家族や友人の支えがあなたの願いを後押ししてくれます。',
+                        '過去の経験が願いを叶える助けになるでしょう。',
+                        '健康と心の平安が願いを叶える基盤となります。'
+                    ],
+                    '凶': [
+                        '願いの実現には困難が伴いますが、諦めずに努力を続けましょう。',
+                        '今は願いよりも現実を見つめ、足元を固める時期です。',
+                        '願いを叶えるための準備が不足しているかもしれません。',
+                        '他人と比較せず、自分のペースで進むことが大切です。',
+                        '困難な時期を乗り越えた先に、真の願いの実現があります。'
+                    ]
+                }
+            }
+        };
+        
+        // 鈴の音を作成（Web Audio API使用）
+        function playBellSound() {
+            try {
+                var audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                var oscillator = audioContext.createOscillator();
+                var gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(400, audioContext.currentTime + 0.5);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 1);
+            } catch (e) {
+                console.log('音声再生に対応していません');
+            }
+        }
+        
+        function drawOmikuji() {
+            playBellSound();
+            
+            // メイン画面を隠す
+            document.querySelector('.main-screen').style.display = 'none';
+            
+            // 巻物演出を表示
+            var scrollContainer = document.getElementById('scrollContainer');
+            scrollContainer.style.display = 'flex';
+            
+            // 1.5秒後に結果を表示
+            setTimeout(function() {
+                showResult();
+                scrollContainer.style.display = 'none';
+            }, 1500);
+        }
+        
+        function showResult() {
+            // ランダムで運勢レベルを決定（重み付き）
+            var weights = [10, 20, 25, 30, 15]; // 大吉, 中吉, 小吉, 吉, 凶
+            var totalWeight = weights.reduce(function(a, b) { return a + b; }, 0);
+            var random = Math.random() * totalWeight;
+            
+            var currentWeight = 0;
+            var selectedIndex = 0;
+            
+            for (var i = 0; i < weights.length; i++) {
+                currentWeight += weights[i];
+                if (random <= currentWeight) {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+            
+            var fortuneLevel = omikujiData.levels[selectedIndex];
+            var color = omikujiData.colors[fortuneLevel];
+            
+            // 結果を表示
+            document.getElementById('fortuneLevel').textContent = fortuneLevel;
+            document.getElementById('fortuneLevel').style.color = color;
+            
+            // 各カテゴリのメッセージをランダムに選択
+            var categories = ['love', 'work', 'money', 'encounter', 'study', 'wish'];
+            for (var i = 0; i < categories.length; i++) {
+                var category = categories[i];
+                var messages = omikujiData.messages[category][fortuneLevel];
+                var randomMessage = messages[Math.floor(Math.random() * messages.length)];
+                document.getElementById(category).textContent = randomMessage;
+            }
+            
+            // 結果画面を表示
+            document.getElementById('result').style.display = 'block';
+            
+            // 特殊演出
+            if (fortuneLevel === '大吉') {
+                createSakuraPetals();
+            } else if (fortuneLevel === '凶') {
+                document.getElementById('darkOverlay').style.display = 'block';
+                setTimeout(function() {
+                    document.getElementById('darkOverlay').style.display = 'none';
+                }, 3000);
+            }
+        }
+        
+        function createSakuraPetals() {
+            var sakuraContainer = document.getElementById('sakura');
+            var petalCount = 30;
+            
+            for (var i = 0; i < petalCount; i++) {
+                var petal = document.createElement('div');
+                petal.className = 'petal';
+                
+                // ランダムな位置とサイズ
+                petal.style.left = Math.random() * 100 + 'vw';
+                petal.style.width = (Math.random() * 10 + 5) + 'px';
+                petal.style.height = petal.style.width;
+                petal.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                petal.style.animationDelay = Math.random() * 2 + 's';
+                
+                // 色のバリエーション
+                var colors = ['#FFB6C1', '#FFC0CB', '#FFCCCB', '#F8BBD9'];
+                petal.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                sakuraContainer.appendChild(petal);
+                
+                // アニメーション終了後に削除
+                setTimeout(function(petalToRemove) {
+                    return function() {
+                        if (petalToRemove.parentNode) {
+                            petalToRemove.parentNode.removeChild(petalToRemove);
+                        }
+                    };
+                }(petal), 5000);
+            }
+        }
+        
+        function resetOmikuji() {
+            // 結果画面を隠す
+            document.getElementById('result').style.display = 'none';
+            
+            // メイン画面を表示
+            document.querySelector('.main-screen').style.display = 'block';
+            
+            // 花吹雪をクリア
+            var sakuraContainer = document.getElementById('sakura');
+            sakuraContainer.innerHTML = '';
+            
+            // 暗い演出をクリア
+            document.getElementById('darkOverlay').style.display = 'none';
+        }
+        
+        // ボタンのイベントハンドラー
+        function handleDrawOmikuji() {
+            drawOmikuji();
+        }
+        
+        function handleResetOmikuji() {
+            resetOmikuji();
+        }
+        
+        // タッチデバイス対応
+        document.addEventListener('touchstart', function() {}, {passive: true});
+    </script>
+</body>
+</html>
